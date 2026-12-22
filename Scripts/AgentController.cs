@@ -391,6 +391,10 @@ public class AgentController : Agent
     {
         // Rimuove riferimenti null dalla lista
         spawnedFireList.RemoveAll(fire => fire == null);
+        if (spawnedFireList.Count >= maxFireCount)
+        {
+            return; // La coroutine e Update aggiungono fuochi entrambe: il massimo vale per tutte e due
+        }
         string[] excludedTags = { "Untagged", "House Object", "Pellet", "Wall", "Agent" };
 
         GameObject floor = GameObject.FindGameObjectWithTag("Floor");
@@ -1140,6 +1144,11 @@ public class AgentController : Agent
                     renderer.material.color = Color.black;
                 }
             }
+
+            // Tempo scaduto: senza questo l'episodio non finirebbe mai (MaxStep è 0)
+            RemovePellet(spawnedPelletList);
+            RemoveFire(spawnedFireList);
+            EndEpisode();
         }
     }
 
