@@ -27,8 +27,9 @@ public class Cell : MonoBehaviour
     public float GetHCost() => hCost;
     public void CalculateHCost(Cell target)
     {
-        hCost = Mathf.Abs(gridPosition.x - target.gridPosition.x) +
-                Mathf.Abs(gridPosition.y - target.gridPosition.y);
+        // Stessa unità di gCost (coordinate mondo), valida per qualsiasi cellSize
+        hCost = Mathf.Abs(worldPosition.x - target.worldPosition.x) +
+                Mathf.Abs(worldPosition.z - target.worldPosition.z);
     }
 
     public float GetFCost() => gCost + hCost;

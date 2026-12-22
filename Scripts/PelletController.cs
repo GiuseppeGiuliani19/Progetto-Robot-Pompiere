@@ -117,8 +117,8 @@ public class PelletController : MonoBehaviour
         Vector3 spawnPosition = Vector3.zero; // Inizializza come Vector3.zero
         bool validPosition = false;
 
-        // Loop fino a trovare una posizione di spawn valida
-        while (!validPosition)
+        // Numero massimo di tentativi: un ciclo infinito bloccherebbe Unity
+        for (int attempt = 0; attempt < 200 && !validPosition; attempt++)
         {
             // Genera una posizione casuale all'interno dei limiti del pavimento
             spawnPosition = new Vector3(
@@ -143,6 +143,12 @@ public class PelletController : MonoBehaviour
                     spawnPosition = hit.point + Vector3.up; // Imposta la posizione sopra l'oggetto
                 }
             }
+        }
+
+        if (!validPosition)
+        {
+            Debug.LogWarning("Nessuna posizione valida trovata: il pellet resta dove si trova.");
+            return;
         }
 
         // Imposta la posizione del pellet

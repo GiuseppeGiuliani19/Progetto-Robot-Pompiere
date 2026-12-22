@@ -91,6 +91,10 @@ public class AgentController : Agent
     public override void Initialize()
     {
         rb = GetComponent<Rigidbody>();
+        if (agent == null)
+        {
+            agent = GetComponent<UnityEngine.AI.NavMeshAgent>(); // Serve già al primo episodio
+        }
         envMaterial = env.GetComponent<Renderer>().material;
     }
 
@@ -236,8 +240,15 @@ public class AgentController : Agent
         UpdateAutonomyUI();
 
         // Avvia l'incremento dei fuochi (se necessario)
-        StartCoroutine(IncrementFireCountOverTime());
+        // Senza questo stop si accumulerebbe una coroutine per ogni episodio
+        if (fireCountCoroutine != null)
+        {
+            StopCoroutine(fireCountCoroutine);
+        }
+        fireCountCoroutine = StartCoroutine(IncrementFireCountOverTime());
     }
+
+    private Coroutine fireCountCoroutine;
 
     private IEnumerator IncrementFireCountOverTime()
     {
@@ -268,8 +279,9 @@ public class AgentController : Agent
     private void UpdateAutonomyUI()
     {
         // Aggiorna il testo e lo slider (se sono collegati)
-        if (autonomyText != null && FPautonomyText != null)
+        if (autonomyText != null)
             autonomyText.text = $"Autonomia: {currentAutonomy:F1}%";
+        if (FPautonomyText != null)
             FPautonomyText.text = $"Autonomia: {currentAutonomy:F1}%";
     }
    
@@ -302,7 +314,8 @@ public class AgentController : Agent
             GoToRechargeStation(); // Cambia direzione verso la stazione di ricarica più vicina
         }
 
-        if (!isRecharging && agent != null && (!agent.hasPath || agent.remainingDistance <= agent.stoppingDistance))
+        // Con autonomia bassa la destinazione resta la stazione di ricarica
+        if (!isRecharging && currentAutonomy >= 40f && agent != null && (!agent.hasPath || agent.remainingDistance <= agent.stoppingDistance))
         {
             if (spawnedPelletList.Count > 0)
             {
@@ -552,7 +565,7 @@ public class AgentController : Agent
                         Vector3 pelletLocation = hit.point;
 
                         // Controlla che non sia sopra oggetti con tag esclusi
-                        string[] excludedTags = { "Untagged", "Fire", "Wall", "House Object" };
+                        string[] excludedTags = { "Untagged", "fire", "Wall", "House Object" };
                         Collider[] nearbyColliders = Physics.OverlapSphere(pelletLocation, 1f);
 
                         bool isValidPosition = true;
@@ -620,8 +633,8 @@ public class AgentController : Agent
             if(toBeDeletedGameObjectList[i] != null)
             {
                 Destroy(toBeDeletedGameObjectList[i].gameObject);
-                toBeDeletedGameObjectList.RemoveAt(i); // Rimuovi l'oggetto in modo sicuro
             }
+            toBeDeletedGameObjectList.RemoveAt(i); // Rimuove anche i riferimenti a oggetti già distrutti
         }
     }
 
@@ -632,8 +645,8 @@ public class AgentController : Agent
             if(toBeDeletedGameObjectList2[i] != null)
             {
                 Destroy(toBeDeletedGameObjectList2[i].gameObject);
-                toBeDeletedGameObjectList2.RemoveAt(i); // Rimuovi l'oggetto in modo sicuro
             }
+            toBeDeletedGameObjectList2.RemoveAt(i); // Rimuove anche i riferimenti a oggetti già distrutti
         }
     }
     public override void CollectObservations(VectorSensor sensor)
@@ -648,6 +661,12 @@ public class AgentController : Agent
     {
 
         can_shoot = false;
+
+        // Dopo uno sparo l'agente può sparare di nuovo trascorsi min_time_until_next_bullet passi
+        if (has_shot && --time_until_next_bullet <= 0)
+        {
+            has_shot = false;
+        }
 
         float moveRotate = actions.ContinuousActions[0];
         float moveForward = actions.ContinuousActions[1];
@@ -726,17 +745,18 @@ public class AgentController : Agent
 
         agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
 
+        // Verifica se l'agente è stato trovato
+        if (agent == null)
+        {
+            Debug.LogError("NavMeshAgent non trovato sull'agente!");
+            return;
+        }
+
         agent.radius = 0.8f; // Raggio dell'agente per evitare gli ostacoli
         agent.obstacleAvoidanceType = UnityEngine.AI.ObstacleAvoidanceType.HighQualityObstacleAvoidance; // Tipo di evitamento
 
         // Avvia il movimento verso il primo pellet
         SetNextPelletAsDestination();
-
-        // Verifica se l'agente è stato trovato
-        if (agent == null)
-        {
-            Debug.LogError("NavMeshAgent non trovato sull'agente!");
-        }
 
         // Imposta la destinazione
         if (target != null)
