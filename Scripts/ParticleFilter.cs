@@ -120,9 +120,9 @@ public class ParticleFilter : MonoBehaviour
     {
         float distance = Vector3.Distance(state, measurement);
         
-        // Ottimizzazione: se la distanza è troppo grande, assegna direttamente un peso basso
+        // Una particella lontanissima non deve pesare più di una vicina
         if (distance > 10f)
-            return 0.01f;
+            return 0f;
 
         return Mathf.Exp(-Mathf.Pow(distance, 2) / (2 * Mathf.Pow(measurementNoise, 2)));
     }

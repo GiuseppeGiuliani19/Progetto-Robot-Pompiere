@@ -34,6 +34,11 @@ public class AStar
     // Metodo principale per eseguire l'algoritmo A*
     public List<Cell> FindPath()
     {
+        if (startCell == null || endCell == null)
+        {
+            Debug.LogError("Cella di partenza o di destinazione fuori dalla griglia.");
+            return null;
+        }
         // Verifica se la cella di destinazione è percorribile
         if (!endCell.IsWalkable())
         {
@@ -45,6 +50,10 @@ public class AStar
         closedList.Clear();
 
         // Aggiunta della cella di partenza alla open list
+        // Le celle sono riutilizzate tra una ricerca e l'altra: azzera i costi precedenti
+        startCell.SetGCost(0f);
+        startCell.CalculateHCost(endCell);
+        startCell.SetParent(null);
         openList.Add(startCell);
 
         while (openList.Count > 0)

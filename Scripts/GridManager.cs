@@ -92,8 +92,10 @@ public class GridManager : MonoBehaviour
     // Funzione per ottenere una cella dalla posizione nel mondo
     public Cell GetCellFromWorldPosition(Vector3 worldPosition)
     {
-        int x = Mathf.FloorToInt(worldPosition.x / cellSize);
-        int z = Mathf.FloorToInt(worldPosition.z / cellSize);
+        // La griglia parte da transform.position, non dall'origine del mondo
+        Vector3 local = worldPosition - transform.position;
+        int x = Mathf.FloorToInt(local.x / cellSize);
+        int z = Mathf.FloorToInt(local.z / cellSize);
 
         if (x >= 0 && x < width && z >= 0 && z < height)
         {
